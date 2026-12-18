@@ -30,6 +30,7 @@ type Aviso = { texto: string; accion?: [string, () => void] } | null;
 type Vista = "registro" | "carrera";
 type Lugar = { i: number; puesto: number; nombre: string; bola: string };
 type Sim = {
+  t: number;
   tAbre: number;
   lider: { x: number; y: number };
   llegadas: Array<{ i: number; x: number; y: number }>;
@@ -58,6 +59,8 @@ type Partida = {
   tLista: number;
   relojes: number[];
   gano: { i: number; x: number; y: number } | null;
+  tGano: number;
+  listaLista: boolean;
 };
 
 const DEMO = [
@@ -137,6 +140,7 @@ export default function TombolaApp() {
     demo: boolean;
     x: number;
     y: number;
+    lugares: Array<{ puesto: number; nombre: string; bola: string }>;
   } | null>(null);
 
   const estadoRef = useRef(estado);
@@ -394,6 +398,19 @@ export default function TombolaApp() {
       });
     }
     const bola = await urlBola(n, 700);
+    const ordenLlegada = [
+      ...j.sim.llegadas,
+      ...j.sim.bolas.filter((b) => !b.fin).sort((a, b) => b.y - a.y),
+    ];
+    const lugaresFinal = [];
+    for (let i = 0; i < ordenLlegada.length; i++) {
+      const negocio = j.orden[ordenLlegada[i].i];
+      lugaresFinal.push({
+        puesto: i + 1,
+        nombre: negocio.nombre,
+        bola: await urlBola(negocio, 110),
+      });
+    }
     const { cw, chh } = vistaRef.current;
     const k = cw / 2 + (j.gano!.x - j.cam.x) * (cw / 1270) * j.cam.z;
     setGanador({
@@ -403,6 +420,7 @@ export default function TombolaApp() {
       demo: j.demo,
       x: Math.round(k),
       y: Math.round(chh / 2),
+      lugares: lugaresFinal,
     });
     if (!quieto.current && confetiRef.current) lanzarConfeti(confetiRef.current, () => J.current === j);
   };
@@ -426,10 +444,17 @@ export default function TombolaApp() {
       if (j.fase === "carrera" && sim.llegadas.length) {
         j.fase = "fin";
         j.gano = sim.llegadas[0];
+        j.tGano = sim.t;
         setFase("fin");
         setSalirBloqueado(true);
-        j.relojes.push(window.setTimeout(() => void ganar(j), 1300));
         Son.fanfarria();
+      }
+      if (j.fase === "fin" && !j.listaLista) {
+        const todas = sim.bolas.every((b) => b.fin || b.fuera);
+        if (todas || sim.t - j.tGano > 8) {
+          j.listaLista = true;
+          j.relojes.push(window.setTimeout(() => void ganar(j), 700));
+        }
       }
     }
     for (const e of sim.eventos) {
@@ -529,6 +554,8 @@ export default function TombolaApp() {
       tLista: 0,
       relojes: [],
       gano: null,
+      tGano: 0,
+      listaLista: false,
     };
     J.current = yo;
     const ciclo = (t: number) => {
@@ -1022,9 +1049,24 @@ export default function TombolaApp() {
             {ganador.bola ? <img id="g-bola" alt="" src={ganador.bola} /> : null}
             <p id="g-premio">{ganador.premio}</p>
             <h2 id="g-nombre">{ganador.nombre}</h2>
+            <section id="g-lista" aria-label="Así quedaron">
+              <h3>Así quedaron</h3>
+              <ol>
+                {ganador.lugares.map((l) => (
+                  <li key={l.puesto}>
+                    <em>{l.puesto}</em>
+                    {l.bola ? <img src={l.bola} alt="" /> : <span />}
+                    <b>{l.nombre}</b>
+                  </li>
+                ))}
+              </ol>
+            </section>
             <button className="grande" id="b-seguir" type="button" onClick={salir}>
               {ganador.demo ? "Registrar negocios" : "Siguiente sorteo"}
             </button>
+            <a className="pie-enlace" href="https://argaweb.com" target="_blank" rel="noopener noreferrer">
+              Powered by ARGA | Desarrollo de software
+            </a>
           </>
         )}
       </section>
@@ -1229,6 +1271,12 @@ export default function TombolaApp() {
           </div>
         </form>
       </dialog>
+
+      <footer id="pie">
+        <a href="https://argaweb.com" target="_blank" rel="noopener noreferrer">
+          Powered by ARGA | Desarrollo de software
+        </a>
+      </footer>
 
       <div id="aviso" role="status" hidden={!aviso}>
         <span>{aviso?.texto}</span>

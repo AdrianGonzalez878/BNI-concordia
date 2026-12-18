@@ -26,6 +26,10 @@ export const NEGOCIOS_BNI = [
   { id: "bni-vasquez", nombre: "Vásquez & Asociados", archivo: "/logos/vasquez.webp" },
   { id: "bni-virmy", nombre: "Virmy", archivo: "/logos/virmy.webp" },
   { id: "bni-xhen", nombre: "XHEN", archivo: "/logos/xhen.webp" },
+  { id: "bni-adn", nombre: "ADN Telecomunicaciones", archivo: "/logos/adn-telecomunicaciones.webp" },
+  { id: "bni-rc", nombre: "RC Hotel & Home", archivo: "/logos/rc-hotel-home.webp" },
+  { id: "bni-aso", nombre: "ASO Motors", archivo: "/logos/aso-motors.webp" },
+  { id: "bni-logo-p", nombre: "Logo P", archivo: "/logos/logo-p.webp" },
 ] as const;
 
 export const normalNombre = (s: string) =>
@@ -82,7 +86,7 @@ export async function completarNegociosBni(actual: Estado): Promise<{ estado: Es
   let cambio = false;
   const negocios = actual.negocios.map((n) => {
     const oficial = porNombre.get(normalNombre(n.nombre));
-    if (oficial?.logo && n.logo?.src !== oficial.logo.src) {
+    if (oficial?.logo && !n.logo) {
       cambio = true;
       return { ...n, logo: oficial.logo };
     }

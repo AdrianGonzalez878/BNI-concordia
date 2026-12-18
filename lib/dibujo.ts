@@ -213,8 +213,6 @@ function tamborAtras(cx, j, disco, capsula, letrero) {
   letrero("BNI", T.y - 50, "#A51526", 430, 600, 210);
   letrero("CONCORDIA", T.y + 120, "#A51526", 470, 600, 120);
   cx.restore();
-  cx.strokeStyle = "#fff";
-  for (const p of j.sim.palas) capsula(p);
 }
 
 function tamborFrente(cx, j, disco) {

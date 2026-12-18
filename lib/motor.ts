@@ -167,7 +167,7 @@ export const Motor = (function () {
       bolas.push({ i, x: X, y: Y, ox: X, oy: Y, vx: (rnd() - .5) * 80, vy: 0, a: 0, oa: 0, w: 0, mejor: 0, tMejor: 0, fant: 0, fin: 0, fuera: false });
     }
     const orden = bolas.slice();
-    const palas = []; for (let i = 0; i < 5; i++) palas.push({ k: 's', ax: 0, ay: 0, bx: 0, by: 0, r: 7, e: .1, mu: .4, tipo: 'pala', px: TAMBOR.x, py: TAMBOR.y, om: 0 });
+    const palas = [];
     const filo = [{ k: 'c', x: 0, y: 0, r: TAMBOR.g, e: .2, mu: .1, tipo: 'filo' }, { k: 'c', x: 0, y: 0, r: TAMBOR.g, e: .2, mu: .1, tipo: 'filo' }];
     const casco = { k: 'c', r: 0, e: .2, mu: .5, tipo: 'casco', px: TAMBOR.x, py: TAMBOR.y, om: 0 };
 
@@ -205,7 +205,6 @@ export const Motor = (function () {
     function tambor(b) {
       const dx = b.x - TAMBOR.x, dy = b.y - TAMBOR.y, d = Math.hypot(dx, dy);
       if (d > TAMBOR.R + r + 20) return;
-      for (const p of palas) contra(b, p);
       let a = Math.atan2(dy, dx) - Math.PI / 2; if (a < -Math.PI) a += 2 * Math.PI;
       if (sim.apertura > 0 && Math.abs(a) < sim.apertura) { contra(b, filo[0]); contra(b, filo[1]); return; }
       const dentro = d < TAMBOR.R, hol = r + TAMBOR.g;
@@ -219,7 +218,6 @@ export const Motor = (function () {
       const omMeta = sim.tAbre < 0 ? 1.2 : .7; sim.om += (omMeta - sim.om) * DT * 1.5; sim.giro += sim.om * DT;
       casco.om = sim.om;
       if (sim.tAbre >= 0) sim.apertura = Math.min(TAMBOR.puerta, (t - sim.tAbre) * 1.4);
-      palas.forEach((p, i) => { const a = sim.giro + i * Math.PI * 2 / 5, c = Math.cos(a), s = Math.sin(a); p.om = sim.om; p.ax = TAMBOR.x + c * (TAMBOR.R - 105); p.ay = TAMBOR.y + s * (TAMBOR.R - 105); p.bx = TAMBOR.x + c * (TAMBOR.R - 16); p.by = TAMBOR.y + s * (TAMBOR.R - 16); });
       filo.forEach((f, i) => { const a = Math.PI / 2 + (i ? 1 : -1) * sim.apertura; f.x = TAMBOR.x + Math.cos(a) * TAMBOR.R; f.y = TAMBOR.y + Math.sin(a) * TAMBOR.R; });
 
       const ly = sim.lider.y;

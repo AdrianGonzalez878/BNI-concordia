@@ -13,7 +13,8 @@ import {
 } from "@/lib/logos";
 import { Motor } from "@/lib/motor";
 import { Son } from "@/lib/sound";
-import { Guarda, nuevoId, revisar } from "@/lib/storage";
+import { completarNegociosBni } from "@/lib/negocios-bni";
+import { Guarda, estadoInicial, nuevoId, revisar } from "@/lib/storage";
 import {
   COLORES,
   ESTADO_VACIO,
@@ -246,9 +247,16 @@ export default function TombolaApp() {
       try {
         await Guarda.abrir();
         const v = await Guarda.leer();
-        if (v) aplicar(revisar(v), false);
+        const actual = v ? revisar(v) : estadoInicial();
+        const { estado: listo, cambio } = await completarNegociosBni(actual);
+        aplicar(listo, cambio || !v);
       } catch {
-        /* sin guardado: se avisa al primer cambio */
+        try {
+          const { estado: listo } = await completarNegociosBni(estadoInicial());
+          aplicar(listo, false);
+        } catch {
+          /* sin guardado: se avisa al primer cambio */
+        }
       }
     })();
   }, [aplicar]);

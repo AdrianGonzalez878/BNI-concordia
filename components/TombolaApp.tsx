@@ -59,8 +59,8 @@ type Partida = {
   tLista: number;
   relojes: number[];
   gano: { i: number; x: number; y: number } | null;
-  tGano: number;
-  listaLista: boolean;
+  ordenFinal: number[];
+  cerrado: boolean;
 };
 
 const DEMO = [
@@ -398,13 +398,9 @@ export default function TombolaApp() {
       });
     }
     const bola = await urlBola(n, 700);
-    const ordenLlegada = [
-      ...j.sim.llegadas,
-      ...j.sim.bolas.filter((b) => !b.fin).sort((a, b) => b.y - a.y),
-    ];
     const lugaresFinal = [];
-    for (let i = 0; i < ordenLlegada.length; i++) {
-      const negocio = j.orden[ordenLlegada[i].i];
+    for (let i = 0; i < j.ordenFinal.length; i++) {
+      const negocio = j.orden[j.ordenFinal[i]];
       lugaresFinal.push({
         puesto: i + 1,
         nombre: negocio.nombre,
@@ -422,6 +418,7 @@ export default function TombolaApp() {
       y: Math.round(chh / 2),
       lugares: lugaresFinal,
     });
+    j.cerrado = true;
     if (!quieto.current && confetiRef.current) lanzarConfeti(confetiRef.current, () => J.current === j);
   };
 
@@ -438,22 +435,25 @@ export default function TombolaApp() {
       j.fase === "fin" ? 0.22 : j.fase === "carrera" && lid.y > F.meta - 170 && !quieto.current ? 0.32 : 1;
     j.esc += (lento - j.esc) * Math.min(1, dt * 12);
     j.acum += dt * j.esc;
-    while (j.acum >= Motor.DT) {
-      sim.paso();
-      j.acum -= Motor.DT;
-      if (j.fase === "carrera" && sim.llegadas.length) {
-        j.fase = "fin";
-        j.gano = sim.llegadas[0];
-        j.tGano = sim.t;
-        setFase("fin");
-        setSalirBloqueado(true);
-        Son.fanfarria();
-      }
-      if (j.fase === "fin" && !j.listaLista) {
-        const todas = sim.bolas.every((b) => b.fin || b.fuera);
-        if (todas || sim.t - j.tGano > 8) {
-          j.listaLista = true;
-          j.relojes.push(window.setTimeout(() => void ganar(j), 700));
+    if (j.fase !== "fin") {
+      while (j.acum >= Motor.DT) {
+        sim.paso();
+        j.acum -= Motor.DT;
+        if (j.fase === "carrera" && sim.llegadas.length) {
+          j.fase = "fin";
+          j.gano = sim.llegadas[0];
+          j.ordenFinal = [
+            ...sim.llegadas.map((b) => b.i),
+            ...sim.bolas
+              .filter((b) => !b.fin)
+              .sort((a, b) => b.y - a.y)
+              .map((b) => b.i),
+          ];
+          setFase("fin");
+          setSalirBloqueado(true);
+          j.relojes.push(window.setTimeout(() => void ganar(j), quieto.current ? 200 : 900));
+          Son.fanfarria();
+          break;
         }
       }
     }
@@ -554,14 +554,14 @@ export default function TombolaApp() {
       tLista: 0,
       relojes: [],
       gano: null,
-      tGano: 0,
-      listaLista: false,
+      ordenFinal: [],
+      cerrado: false,
     };
     J.current = yo;
     const ciclo = (t: number) => {
-      if (J.current !== yo) return;
+      if (J.current !== yo || yo.cerrado) return;
       cuadro(yo, t);
-      requestAnimationFrame(ciclo);
+      if (!yo.cerrado) requestAnimationFrame(ciclo);
     };
     requestAnimationFrame(ciclo);
   };
@@ -1271,6 +1271,18 @@ export default function TombolaApp() {
           </div>
         </form>
       </dialog>
+
+      <div id="barra-movil" hidden={vista !== "registro"}>
+        <span>{cuentaTexto}</span>
+        <button
+          className="grande"
+          type="button"
+          disabled={activos.length < 2 || boletos > TOPE}
+          onClick={() => iniciar(activos, false)}
+        >
+          Ir a la tómbola
+        </button>
+      </div>
 
       <footer id="pie">
         <a href="https://argaweb.com" target="_blank" rel="noopener noreferrer">

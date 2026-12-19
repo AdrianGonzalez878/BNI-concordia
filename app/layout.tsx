@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,13 @@ const cuerpo = Nunito_Sans({
 export const metadata: Metadata = {
   title: "Tómbola BNI Concordia",
   description: "Sorteo de negocios para la rifa de BNI Concordia.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#CF2030",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
